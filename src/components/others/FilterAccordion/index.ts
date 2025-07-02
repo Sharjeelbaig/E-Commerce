@@ -1,0 +1,1 @@
+export { FilterAccordion } from './FilterAccordion'

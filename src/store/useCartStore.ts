@@ -1,0 +1,130 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import type { CartItem, Product } from '../types/ecommerce'
+import { products } from '../constants/mockData'
+
+interface CartState {
+  items: CartItem[]
+  isOpen: boolean
+  addItem: (productId: string, quantity?: number, selectedVariants?: Record<string, string>) => void
+  removeItem: (productId: string) => void
+  updateQuantity: (productId: string, quantity: number) => void
+  clearCart: () => void
+  toggleCart: () => void
+  getItem: (productId: string) => CartItem | undefined
+  getItemCount: () => number
+  getSubtotal: () => number
+  getTax: () => number
+  getShipping: () => number
+  getTotal: () => number
+  getCartProducts: () => Array<{ product: Product; cartItem: CartItem }>
+}
+
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      items: [],
+      isOpen: false,
+
+      addItem: (productId, quantity = 1, selectedVariants = {}) => {
+        set(state => {
+          const existingItem = state.items.find(item => 
+            item.productId === productId && 
+            JSON.stringify(item.selectedVariants) === JSON.stringify(selectedVariants)
+          )
+
+          if (existingItem) {
+            return {
+              items: state.items.map(item =>
+                item.productId === productId && 
+                JSON.stringify(item.selectedVariants) === JSON.stringify(selectedVariants)
+                  ? { ...item, quantity: item.quantity + quantity }
+                  : item
+              )
+            }
+          }
+
+          return {
+            items: [...state.items, { productId, quantity, selectedVariants }]
+          }
+        })
+      },
+
+      removeItem: (productId) => {
+        set(state => ({
+          items: state.items.filter(item => item.productId !== productId)
+        }))
+      },
+
+      updateQuantity: (productId, quantity) => {
+        if (quantity <= 0) {
+          get().removeItem(productId)
+          return
+        }
+
+        set(state => ({
+          items: state.items.map(item =>
+            item.productId === productId
+              ? { ...item, quantity }
+              : item
+          )
+        }))
+      },
+
+      clearCart: () => {
+        set({ items: [] })
+      },
+
+      toggleCart: () => {
+        set(state => ({ isOpen: !state.isOpen }))
+      },
+
+      getItem: (productId) => {
+        return get().items.find(item => item.productId === productId)
+      },
+
+      getItemCount: () => {
+        return get().items.reduce((total, item) => total + item.quantity, 0)
+      },
+
+      getSubtotal: () => {
+        const { items } = get()
+        return items.reduce((total, item) => {
+          const product = products.find(p => p.id === item.productId)
+          if (!product) return total
+          const price = product.salePrice || product.price
+          return total + (price * item.quantity)
+        }, 0)
+      },
+
+      getTax: () => {
+        const subtotal = get().getSubtotal()
+        return subtotal * 0.08 // 8% tax rate
+      },
+
+      getShipping: () => {
+        const subtotal = get().getSubtotal()
+        return subtotal > 100 ? 0 : 9.99 // Free shipping over $100
+      },
+
+      getTotal: () => {
+        const subtotal = get().getSubtotal()
+        const tax = get().getTax()
+        const shipping = get().getShipping()
+        return subtotal + tax + shipping
+      },
+
+      getCartProducts: () => {
+        const { items } = get()
+        return items.map(item => {
+          const product = products.find(p => p.id === item.productId)
+          return { product: product!, cartItem: item }
+        }).filter(item => item.product)
+      }
+    }),
+    {
+      name: 'cart-storage',
+      partialize: (state) => ({ items: state.items })
+    }
+  )
+)
