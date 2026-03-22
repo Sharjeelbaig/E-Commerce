@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Menu, X, Home, Palette, Target } from '@/components/icons'
+import { Menu, X, Home, Palette, Target, ShoppingBag, User } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { SearchBar } from '@/components/others/SearchBar'
 import { useCartStore } from '@/store/useCartStore'
@@ -43,7 +43,7 @@ export function Header() {
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
             <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">E</span>
+              <ShoppingBag className="text-white w-5 h-5" />
             </div>
             <span className="font-semibold text-gray-900 hidden sm:block">ECommerce</span>
           </Link>
@@ -120,9 +120,7 @@ export function Header() {
                   className="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary-600 hover:bg-gray-50 rounded-lg transition-colors"
                 >
                   <div className="w-7 h-7 bg-primary-100 rounded-full flex items-center justify-center">
-                    <span className="text-primary-600 font-medium text-sm">
-                      {user?.firstName?.charAt(0) || 'U'}
-                    </span>
+                    <User className="text-primary-600 w-4 h-4" />
                   </div>
                   <span className="hidden lg:block font-medium">{user?.firstName}</span>
                 </button>

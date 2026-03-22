@@ -4,6 +4,14 @@ import { ProductGrid } from "@components/others/ProductGrid";
 import { SearchBar } from "@components/others/SearchBar";
 import { featuredProducts, categories, bestSellers, saleProducts } from "../constants/mockData";
 import { useNavigate } from "react-router-dom";
+import { ShoppingBag, Home, Target, Zap, Palette } from "@/components/icons";
+
+const categoryIcons: Record<string, any> = {
+  'electronics': Zap,
+  'clothing': ShoppingBag,
+  'home': Home,
+  'sports': Target,
+};
 
 export function EcommerceHomePage() {
   const navigate = useNavigate();
@@ -95,9 +103,10 @@ export function EcommerceHomePage() {
                 >
                   <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-all duration-300 p-6 text-center h-48 flex flex-col justify-center group-hover:-translate-y-1">
                     <div className="w-16 h-16 mx-auto mb-4 bg-primary-100 rounded-full flex items-center justify-center group-hover:bg-primary-200 transition-colors">
-                      <span className="text-2xl text-primary-600 font-bold">
-                        {category.name.charAt(0)}
-                      </span>
+                      {(() => {
+                        const Icon = categoryIcons[category.id] || Palette;
+                        return <Icon className="w-8 h-8 text-primary-600" />;
+                      })()}
                     </div>
                     <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-1">
                       {category.name}

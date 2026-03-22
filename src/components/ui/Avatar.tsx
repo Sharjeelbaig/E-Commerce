@@ -68,16 +68,6 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
     const renderFallback = () => {
       if (fallback) return fallback
 
-      if (alt) {
-        const initials = alt
-          .split(' ')
-          .map(word => word[0])
-          .join('')
-          .toUpperCase()
-          .slice(0, 2)
-        return <span className="font-medium text-gray-600">{initials}</span>
-      }
-
       return (
         <svg
           className="h-full w-full text-gray-400"

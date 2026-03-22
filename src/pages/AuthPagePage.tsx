@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
 import { Card } from "@/components/ui/Card"
 import { useAuthStore } from '@/store/useAuthStore'
-import { ArrowLeft, Eye, EyeOff } from '@/components/icons'
+import { ArrowLeft, Eye, EyeOff, ShoppingBag } from '@/components/icons'
 
 export function AuthPagePage() {
   const [isLogin, setIsLogin] = useState(true)
@@ -81,7 +81,7 @@ export function AuthPagePage() {
               className="text-center"
             >
               <div className="w-20 h-20 bg-white/20 rounded-2xl flex items-center justify-center mb-8">
-                <span className="text-3xl font-bold">E</span>
+                <ShoppingBag className="w-10 h-10 text-white" />
               </div>
               <h1 className="text-4xl font-bold mb-4">Welcome to ECommerce</h1>
               <p className="text-xl text-primary-100 mb-8">
