@@ -1,55 +1,24 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { User } from '../types/ecommerce'
+import { authService } from '../services/auth.service'
+import { firebaseAuthService } from '../services/firebase-auth.service'
+import { userService } from '../services/user.service'
+import { apiClient } from '../services/api'
+import toast from 'react-hot-toast'
 
 interface AuthState {
   user: User | null
   isAuthenticated: boolean
   isLoading: boolean
   login: (email: string, password: string) => Promise<void>
-  register: (userData: Omit<User, 'id' | 'createdAt' | 'addresses' | 'paymentMethods'>) => Promise<void>
+  register: (userData: Omit<User, 'id' | 'createdAt' | 'addresses' | 'paymentMethods'> & { password?: string }) => Promise<void>
+  loginWithGoogle: () => Promise<void>
   logout: () => void
-  updateProfile: (userData: Partial<User>) => void
+  updateProfile: (userData: Partial<User>) => Promise<void>
   setLoading: (loading: boolean) => void
+  initAuth: () => Promise<void>
 }
-
-// Mock users for development
-const mockUsers: User[] = [
-  {
-    id: 'user-1',
-    email: 'john@example.com',
-    firstName: 'John',
-    lastName: 'Doe',
-    addresses: [
-      {
-        id: 'addr-1',
-        type: 'shipping',
-        isDefault: true,
-        firstName: 'John',
-        lastName: 'Doe',
-        streetAddress: '123 Main St',
-        apartment: 'Apt 4B',
-        city: 'New York',
-        state: 'NY',
-        postalCode: '10001',
-        country: 'United States',
-        phone: '(555) 123-4567'
-      }
-    ],
-    paymentMethods: [
-      {
-        id: 'pm-1',
-        type: 'card',
-        isDefault: true,
-        cardLast4: '4242',
-        cardBrand: 'Visa',
-        expiryMonth: 12,
-        expiryYear: 2025
-      }
-    ],
-    createdAt: '2023-01-01T00:00:00Z'
-  }
-]
 
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -58,82 +27,111 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       isLoading: false,
 
-      login: async (email: string, _password: string) => {
+      login: async (email: string, password: string) => {
         set({ isLoading: true })
-        
         try {
-          // Simulate API call
-          await new Promise(resolve => setTimeout(resolve, 1000))
+          const { idToken } = await firebaseAuthService.signInWithEmail(email, password)
+          const { token, user } = await authService.firebaseLogin(idToken)
           
-          // Find mock user
-          const user = mockUsers.find(u => u.email === email)
-          
-          if (!user) {
-            throw new Error('Invalid credentials')
-          }
+          localStorage.setItem('auth-token', token)
+          apiClient.setAuthToken(token)
 
-          set({
-            user,
-            isAuthenticated: true,
-            isLoading: false
-          })
-        } catch (error) {
+          set({ user, isAuthenticated: true, isLoading: false })
+          toast.success('Successfully logged in!')
+        } catch (error: any) {
           set({ isLoading: false })
+          toast.error(error.message || 'Failed to login')
           throw error
         }
       },
 
       register: async (userData) => {
         set({ isLoading: true })
-        
         try {
-          // Simulate API call
-          await new Promise(resolve => setTimeout(resolve, 1000))
+          const { email, firstName, lastName } = userData
+          const password = userData.password || 'password123' 
           
-          // Check if user already exists
-          const existingUser = mockUsers.find(u => u.email === userData.email)
-          if (existingUser) {
-            throw new Error('User already exists')
-          }
+          const { idToken } = await firebaseAuthService.signUpWithEmail(email, password)
+          const { token, user } = await authService.firebaseLogin(idToken, firstName, lastName)
+          
+          localStorage.setItem('auth-token', token)
+          apiClient.setAuthToken(token)
 
-          const newUser: User = {
-            ...userData,
-            id: `user-${Date.now()}`,
-            createdAt: new Date().toISOString(),
-            addresses: [],
-            paymentMethods: []
-          }
-
-          mockUsers.push(newUser)
-
-          set({
-            user: newUser,
-            isAuthenticated: true,
-            isLoading: false
-          })
-        } catch (error) {
+          set({ user, isAuthenticated: true, isLoading: false })
+          toast.success('Successfully registered!')
+        } catch (error: any) {
           set({ isLoading: false })
+          toast.error(error.message || 'Failed to register')
           throw error
         }
       },
 
-      logout: () => {
-        set({
-          user: null,
-          isAuthenticated: false
-        })
+      loginWithGoogle: async () => {
+        set({ isLoading: true })
+        try {
+          const { idToken, user: firebaseUser } = await firebaseAuthService.signInWithGoogle()
+          const names = firebaseUser.displayName?.split(' ') || []
+          const firstName = names[0] || 'User'
+          const lastName = names.slice(1).join(' ') || ''
+
+          const { token, user } = await authService.firebaseLogin(idToken, firstName, lastName)
+          
+          localStorage.setItem('auth-token', token)
+          apiClient.setAuthToken(token)
+
+          set({ user, isAuthenticated: true, isLoading: false })
+          toast.success('Successfully logged in with Google!')
+        } catch (error: any) {
+          set({ isLoading: false })
+          toast.error(error.message || 'Failed to login with Google')
+          throw error
+        }
       },
 
-      updateProfile: (userData) => {
+      logout: async () => {
+        try {
+          await firebaseAuthService.logout()
+        } catch (e) {} // ignore firebase logout error
+        
+        localStorage.removeItem('auth-token')
+        apiClient.clearAuthToken()
+        set({ user: null, isAuthenticated: false })
+        toast.success('Successfully logged out')
+      },
+
+      updateProfile: async (userData) => {
         const { user } = get()
         if (!user) return
 
-        const updatedUser = { ...user, ...userData }
-        set({ user: updatedUser })
+        try {
+          const { user: updatedUser } = await userService.updateProfile(userData)
+          set({ user: updatedUser })
+          toast.success('Profile updated')
+        } catch (error) {
+          console.error('Failed to update profile:', error)
+          toast.error('Failed to update profile')
+          throw error
+        }
       },
 
       setLoading: (loading) => {
         set({ isLoading: loading })
+      },
+
+      initAuth: async () => {
+        const token = localStorage.getItem('auth-token')
+        if (!token) return
+
+        try {
+          apiClient.setAuthToken(token)
+          const { user } = await authService.getMe()
+          set({ user, isAuthenticated: true })
+        } catch (error) {
+          console.error('Failed to init auth', error)
+          localStorage.removeItem('auth-token')
+          apiClient.clearAuthToken()
+          set({ user: null, isAuthenticated: false })
+        }
       }
     }),
     {

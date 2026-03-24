@@ -1,5 +1,6 @@
 // Icon exports with custom wrapper
 // Import from react-icons/ri for better tree-shaking
+import { GiBaseballBat } from 'react-icons/gi'
 
 import {
   RiHomeFill,
@@ -66,6 +67,9 @@ import {
   RiLightbulbFill,
   RiRefreshFill,
   RiShoppingBagFill,
+  RiBankCardFill,
+  RiCheckboxCircleFill,
+  RiLogoutBoxRFill
 } from 'react-icons/ri'
 
 // Export with semantic names
@@ -133,6 +137,10 @@ export const Award = RiAwardFill
 export const Lightbulb = RiLightbulbFill
 export const RefreshCw = RiRefreshFill
 export const ShoppingBag = RiShoppingBagFill
+export const BaseballBat = GiBaseballBat
+export const CreditCard = RiBankCardFill
+export const CheckCircle = RiCheckboxCircleFill
+export const LogOut = RiLogoutBoxRFill
 
 // Custom icon wrapper for consistent styling
 import { clsx } from 'clsx'

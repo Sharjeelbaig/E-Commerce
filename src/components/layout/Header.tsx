@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Menu, X, Home, Palette, Target, ShoppingBag, User } from '@/components/icons'
+import { Menu, X, Home, Palette, Target, ShoppingBag, User, Heart, LogOut } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { SearchBar } from '@/components/others/SearchBar'
 import { useCartStore } from '@/store/useCartStore'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useWishlistStore } from '@/store/useWishlistStore'
+import { Dropdown } from '@/components/ui/Dropdown'
+import { Avatar } from '@/components/ui/Avatar'
 
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -114,23 +116,68 @@ export function Header() {
 
             {/* User Account */}
             {isAuthenticated ? (
-              <div className="flex items-center">
-                <button
-                  onClick={() => navigate('/profile')}
-                  className="flex items-center space-x-2 px-3 py-2 text-sm text-gray-600 hover:text-primary-600 hover:bg-gray-50 rounded-lg transition-colors"
-                >
-                  <div className="w-7 h-7 bg-primary-100 rounded-full flex items-center justify-center">
-                    <User className="text-primary-600 w-4 h-4" />
-                  </div>
-                  <span className="hidden lg:block font-medium">{user?.firstName}</span>
-                </button>
-              </div>
+              <Dropdown
+                placement="bottom-end"
+                variant="glass"
+                trigger={
+                  <button className="flex items-center space-x-2 group">
+                    <Avatar 
+                      size="sm" 
+                      design="glass"
+                      fallback={<User className="w-4 h-4 text-primary-600" />}
+                    />
+                    <span className="hidden lg:block font-medium text-gray-700 group-hover:text-primary-600 transition-colors">
+                      {user?.firstName}
+                    </span>
+                  </button>
+                }
+                items={[
+                  {
+                    id: 'profile-header',
+                    label: (
+                      <div className="flex flex-col py-1">
+                        <span className="font-semibold text-gray-900">{user?.firstName} {user?.lastName}</span>
+                        <span className="text-xs text-gray-500 truncate">{user?.email}</span>
+                      </div>
+                    ),
+                    disabled: true,
+                  },
+                  {
+                    id: 'profile',
+                    label: 'My Profile',
+                    icon: <User size={16} />,
+                    onClick: () => navigate('/profile'),
+                  },
+                  {
+                    id: 'orders',
+                    label: 'Order History',
+                    icon: <Target size={16} />,
+                    onClick: () => navigate('/orders'),
+                  },
+                  {
+                    id: 'wishlist',
+                    label: 'My Wishlist',
+                    icon: <Heart size={16} />,
+                    onClick: () => navigate('/wishlist'),
+                  },
+                  {
+                    id: 'logout',
+                    label: 'Sign Out',
+                    icon: <LogOut size={16} />,
+                    danger: true,
+                    onClick: () => {
+                      useAuthStore.getState().logout()
+                      navigate('/')
+                    },
+                  },
+                ]}
+              />
             ) : (
               <Button
                 variant="primary"
                 size="sm"
                 onClick={handleLogin}
-                className="font-medium"
+                className="font-medium rounded-full px-6"
               >
                 Sign In
               </Button>

@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import React, { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useOrderStore } from '../store/useOrderStore'
 import { useAuthStore } from '../store/useAuthStore'
@@ -9,10 +10,14 @@ import { ShoppingBag, ChevronRight, Calendar } from '../components/icons'
 
 export function OrderHistoryPage() {
   const navigate = useNavigate()
-  const { getOrdersByUserId } = useOrderStore()
+  const { orders, fetchOrders } = useOrderStore()
   const { user } = useAuthStore()
   
-  const orders = user ? getOrdersByUserId(user.id) : []
+  useEffect(() => {
+    if (user) {
+      fetchOrders()
+    }
+  }, [user])
 
   const getStatusColor = (status: string) => {
     switch (status) {

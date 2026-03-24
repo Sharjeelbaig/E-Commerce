@@ -15,8 +15,8 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 
 function App() {
   return (
-    <ErrorBoundary>
-      <Layout>
+    <Layout>
+      <ErrorBoundary>
         <AnimatePresence mode="wait">
           <Routes>
             <Route
@@ -152,8 +152,8 @@ function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </AnimatePresence>
-      </Layout>
-    </ErrorBoundary>
+      </ErrorBoundary>
+    </Layout>
   )
 }
 

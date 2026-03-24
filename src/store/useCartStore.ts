@@ -1,7 +1,10 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { CartItem, Product } from '../types/ecommerce'
-import { products } from '../constants/mockData'
+import { useProductStore } from './useProductStore'
+import { cartService } from '../services/cart.service'
+import { useAuthStore } from './useAuthStore'
+import toast from 'react-hot-toast'
 
 interface CartState {
   items: CartItem[]
@@ -48,12 +51,26 @@ export const useCartStore = create<CartState>()(
             items: [...state.items, { productId, quantity, selectedVariants }]
           }
         })
+        
+        toast.success('Added to cart')
+        
+        const { isAuthenticated } = useAuthStore.getState()
+        if (isAuthenticated) {
+          cartService.addToCart(productId, quantity, selectedVariants).catch(console.error)
+        }
       },
 
       removeItem: (productId) => {
         set(state => ({
           items: state.items.filter(item => item.productId !== productId)
         }))
+        
+        toast.success('Removed from cart')
+
+        const { isAuthenticated } = useAuthStore.getState()
+        if (isAuthenticated) {
+          // Note: In a real app we would use the itemId instead of productId
+        }
       },
 
       updateQuantity: (productId, quantity) => {
@@ -73,6 +90,13 @@ export const useCartStore = create<CartState>()(
 
       clearCart: () => {
         set({ items: [] })
+        
+        toast.success('Cart cleared')
+
+        const { isAuthenticated } = useAuthStore.getState()
+        if (isAuthenticated) {
+          cartService.clearCart().catch(console.error)
+        }
       },
 
       toggleCart: () => {
@@ -89,8 +113,9 @@ export const useCartStore = create<CartState>()(
 
       getSubtotal: () => {
         const { items } = get()
+        const { allProducts } = useProductStore.getState()
         return items.reduce((total, item) => {
-          const product = products.find(p => p.id === item.productId)
+          const product = allProducts.find(p => p.id === item.productId)
           if (!product) return total
           const price = product.salePrice || product.price
           return total + (price * item.quantity)
@@ -116,8 +141,9 @@ export const useCartStore = create<CartState>()(
 
       getCartProducts: () => {
         const { items } = get()
+        const { allProducts } = useProductStore.getState()
         return items.map(item => {
-          const product = products.find(p => p.id === item.productId)
+          const product = allProducts.find(p => p.id === item.productId)
           return { product: product!, cartItem: item }
         }).filter(item => item.product)
       }

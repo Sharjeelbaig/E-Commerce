@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { Order } from '../types/ecommerce'
-import { orders } from '../constants/mockData'
+import { orderService } from '../services/order.service'
 
 interface OrderState {
   orders: Order[]
@@ -12,16 +12,11 @@ interface OrderState {
 
 interface OrderActions {
   // Order management
-  getOrders: () => Order[]
+  fetchOrders: () => Promise<void>
   getOrderById: (id: string) => Order | null
-  getOrdersByUserId: (userId: string) => Order[]
   
   // Order creation (from checkout)
-  createOrder: (orderData: Omit<Order, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Order>
-  
-  // Order updates
-  updateOrderStatus: (orderId: string, status: Order['status']) => void
-  addTrackingNumber: (orderId: string, trackingNumber: string) => void
+  createOrder: (orderData: Partial<Order>) => Promise<Order>
   
   // UI state
   setCurrentOrder: (order: Order | null) => void
@@ -38,24 +33,24 @@ export const useOrderStore = create<OrderStore>()(
   persist(
     (set, get) => ({
       // Initial state
-      orders: orders,
+      orders: [],
       currentOrder: null,
       loading: false,
       error: null,
 
       // Order management
-      getOrders: () => {
-        return get().orders
+      fetchOrders: async () => {
+        set({ loading: true, error: null })
+        try {
+          const { orders } = await orderService.getOrders()
+          set({ orders, loading: false })
+        } catch (error) {
+          set({ error: (error as Error).message, loading: false })
+        }
       },
 
       getOrderById: (id: string) => {
-        const orders = get().orders
-        return orders.find(order => order.id === id) || null
-      },
-
-      getOrdersByUserId: (userId: string) => {
-        const orders = get().orders
-        return orders.filter(order => order.userId === userId)
+        return get().orders.find(order => order.id === id) || null
       },
 
       // Order creation
@@ -63,17 +58,13 @@ export const useOrderStore = create<OrderStore>()(
         set({ loading: true, error: null })
         
         try {
-          // Simulate API call
-          await new Promise(resolve => setTimeout(resolve, 1000))
-          
-          const newOrder: Order = {
-            ...orderData,
-            id: `ord_${Date.now()}`,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            paymentStatus: 'pending',
-            status: 'pending'
+          const payload = {
+            shippingAddressId: (orderData.shippingAddress as any)?.id || '',
+            billingAddressId: (orderData.billingAddress as any)?.id || '',
+            paymentMethod: orderData.paymentMethod || 'card'
           }
+
+          const { order: newOrder } = await orderService.createOrder(payload)
           
           set(state => ({
             orders: [newOrder, ...state.orders],
@@ -89,27 +80,6 @@ export const useOrderStore = create<OrderStore>()(
           })
           throw error
         }
-      },
-
-      // Order updates
-      updateOrderStatus: (orderId: string, status: Order['status']) => {
-        set(state => ({
-          orders: state.orders.map(order =>
-            order.id === orderId
-              ? { ...order, status, updatedAt: new Date().toISOString() }
-              : order
-          )
-        }))
-      },
-
-      addTrackingNumber: (orderId: string, trackingNumber: string) => {
-        set(state => ({
-          orders: state.orders.map(order =>
-            order.id === orderId
-              ? { ...order, trackingNumber, updatedAt: new Date().toISOString() }
-              : order
-          )
-        }))
       },
 
       // UI state

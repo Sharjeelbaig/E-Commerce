@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Product, FilterOptions, SortOption } from '../types/ecommerce'
-import { products } from '../constants/mockData'
+import { productService } from '../services/product.service'
 
 interface ProductState {
   allProducts: Product[]
@@ -81,16 +81,20 @@ export const useProductStore = create<ProductState>((set, get) => ({
     get().applyFiltersAndSort()
   },
 
-  loadProducts: () => {
+  loadProducts: async () => {
     set({ isLoading: true })
-    // Simulate loading delay
-    setTimeout(() => {
+    try {
+      const { products } = await productService.getProducts()
       set({
         allProducts: products,
-        filteredProducts: products,
+        filteredProducts: products, // applyFiltersAndSort handles filtering
         isLoading: false
       })
-    }, 500)
+      get().applyFiltersAndSort()
+    } catch (error) {
+      console.error('Failed to load products', error)
+      set({ isLoading: false })
+    }
   },
 
   getProductById: (id) => {
@@ -103,7 +107,6 @@ export const useProductStore = create<ProductState>((set, get) => ({
     
     if (!product) return []
 
-    // Get products from same category, excluding current product
     const related = allProducts
       .filter(p => 
         p.id !== productId && 

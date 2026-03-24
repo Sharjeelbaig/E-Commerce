@@ -1,0 +1,18 @@
+Environment variables loaded from .env
+Running seed command `ts-node-dev --transpile-only prisma/seed.ts` ...
+[INFO] 22:43:27 ts-node-dev ver. 2.0.0 (using ts-node ver. 10.9.2, typescript ver. 5.9.3)
+Starting seed...
+Created user: john@example.com
+Seed completed successfully
+
+🌱  The seed command has been executed.
+┌─────────────────────────────────────────────────────────┐
+│  Update available 5.22.0 -> 7.5.0                       │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘

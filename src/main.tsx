@@ -5,6 +5,14 @@ import { QueryClient, QueryClientProvider } from 'react-query'
 import { Toaster } from 'react-hot-toast'
 import App from './App'
 import './styles/index.css'
+import { apiClient } from './services/api'
+import { useAuthStore } from './store/useAuthStore'
+
+const token = localStorage.getItem('auth-token')
+if (token) {
+  apiClient.setAuthToken(token)
+  useAuthStore.getState().initAuth()
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {

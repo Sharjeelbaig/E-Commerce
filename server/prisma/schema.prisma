@@ -1,0 +1,175 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String?
+  firstName    String
+  lastName     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  addresses      Address[]
+  paymentMethods PaymentMethod[]
+  cartItems      CartItem[]
+  orders         Order[]
+  wishlistItems  WishlistItem[]
+  reviews        Review[]
+}
+
+model Address {
+  id            String  @id @default(cuid())
+  userId        String
+  type          String // 'billing' | 'shipping'
+  isDefault     Boolean @default(false)
+  firstName     String
+  lastName      String
+  streetAddress String
+  apartment     String?
+  city          String
+  state         String
+  postalCode    String
+  country       String
+  phone         String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  shippingOrders Order[] @relation("ShippingAddress")
+  billingOrders  Order[] @relation("BillingAddress")
+}
+
+model PaymentMethod {
+  id          String  @id @default(cuid())
+  userId      String
+  type        String // 'card' | 'paypal' | 'bank'
+  isDefault   Boolean @default(false)
+  cardLast4   String?
+  cardBrand   String?
+  expiryMonth Int?
+  expiryYear  Int?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  description String?
+  image       String?
+  parentId    String?
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  price       Float
+  salePrice   Float?
+  images      String // JSON array stored as string
+  categoryId  String
+  subcategory String?
+  tags        String // JSON array stored as string
+  inStock     Boolean  @default(true)
+  stockCount  Int?
+  rating      Float    @default(0)
+  reviewCount Int      @default(0)
+  features    String? // JSON array stored as string
+  specs       String? // JSON object stored as string
+  createdAt   DateTime @default(now())
+
+  category      Category       @relation(fields: [categoryId], references: [id])
+  reviews       Review[]
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+  wishlistItems WishlistItem[]
+}
+
+model CartItem {
+  id               String  @id @default(cuid())
+  userId           String
+  productId        String
+  quantity         Int     @default(1)
+  selectedVariants String? // JSON object stored as string
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([userId, productId, selectedVariants])
+}
+
+model Order {
+  id                String   @id @default(cuid())
+  userId            String
+  subtotal          Float
+  tax               Float
+  shipping          Float
+  total             Float
+  status            String   @default("pending") // pending | processing | shipped | delivered | cancelled
+  paymentMethod     String
+  paymentStatus     String   @default("pending") // pending | paid | failed
+  trackingNumber    String?
+  estimatedDelivery String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  shippingAddressId String
+  billingAddressId  String
+
+  user            User        @relation(fields: [userId], references: [id])
+  shippingAddress Address     @relation("ShippingAddress", fields: [shippingAddressId], references: [id])
+  billingAddress  Address     @relation("BillingAddress", fields: [billingAddressId], references: [id])
+  items           OrderItem[]
+}
+
+model OrderItem {
+  id          String @id @default(cuid())
+  orderId     String
+  productId   String
+  productName String
+  quantity    Int
+  price       Float
+  total       Float
+  image       String
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([userId, productId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  productId String
+  userId    String
+  userName  String
+  rating    Int
+  title     String
+  comment   String
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+}

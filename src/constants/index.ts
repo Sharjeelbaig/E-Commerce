@@ -5,8 +5,8 @@ export const APP_DESCRIPTION =
 export const APP_VERSION = '1.0.0'
 
 // API constants
-export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || 'https://api.example.com'
+export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
+export const DEFAULT_CURRENCY = 'USD'
 export const API_TIMEOUT = 10000
 
 // UI constants
